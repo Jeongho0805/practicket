@@ -1791,8 +1791,9 @@ button.tier:disabled {
 
 #ad-slot-PRACTICE_MID {
     width: min(100%, 560px);
-    height: auto;
-    aspect-ratio: 560 / 52;
+    /* Safari 는 표 칸 안의 flex 상자에서 aspect-ratio 를 무시해 한 줄 높이로 잘랐다 */
+    height: 52px;
+    aspect-ratio: auto;
     max-height: none;
     margin: 0;
     border-radius: 8px;
@@ -1816,6 +1817,7 @@ tr.practice-mid-row > td {
 
     #ad-slot-PRACTICE_MID {
         width: min(100%, 320px);
+        height: auto;
         aspect-ratio: 320 / 52;
     }
 
