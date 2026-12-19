@@ -29,7 +29,7 @@ public class AdDailyCapController {
     private final ClientRepository clientRepository;
     private final AdTrafficFilter adTrafficFilter;
 
-    @PostMapping("/metrics/q/{network}")
+    @PostMapping("/metrics/quota/{network}")
     public Map<String, Boolean> check(@PathVariable String network, HttpServletRequest request) {
         return Map.of("allowed", isAllowed(network, request));
     }

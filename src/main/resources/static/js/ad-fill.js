@@ -179,7 +179,7 @@ function capAllows(network) {
     if (token) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), CAP_TIMEOUT_MS);
-        decision = fetch(`/metrics/q/${encodeURIComponent(network)}`, {
+        decision = fetch(`/metrics/quota/${encodeURIComponent(network)}`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${token}` },
             signal: controller.signal,
