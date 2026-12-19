@@ -29,8 +29,7 @@ public class AdMetricsController {
     private final AdImpressionCounter adImpressionCounter;
     private final AdTrafficFilter adTrafficFilter;
 
-    /** /metrics/v 는 옛 스크립트를 가진 브라우저용. 다음 운영 배포에서 지운다 */
-    @PostMapping({"/metrics/view/{bannerId}", "/metrics/v/{bannerId}"})
+    @PostMapping("/metrics/view/{bannerId}")
     public ResponseEntity<Void> view(@PathVariable Long bannerId, HttpServletRequest request) {
         if (adTrafficFilter.isExcluded(request)) {
             return ResponseEntity.noContent().build();
