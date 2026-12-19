@@ -35,6 +35,11 @@
         grid-template-columns: 1fr 2fr 1fr;
     }
 
+    /* 광고 차단기가 왼쪽 광고를 숨기면 본문이 첫 칸으로 밀려 들어갔다 */
+    #content-section > :not(.ad-slot) {
+        grid-column: 2;
+    }
+
     /* 자리의 비율을 배너 규격(300x600)에 맞춘다. 안 맞으면 contain 으로 여백이 생기는데
        그 여백까지 링크 안이라 그림 옆 빈 곳을 눌러도 광고가 열린다.
 
