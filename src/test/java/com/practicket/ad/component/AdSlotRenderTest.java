@@ -119,6 +119,20 @@ class AdSlotRenderTest {
     }
 
     @Test
+    @DisplayName("하루 상한이 걸린 네트워크는 1단계와 대체 단계 모두 capped 표시를 내려보낸다")
+    void fillEmitsCappedFlag() throws Exception {
+        AdFace adsenseFallback = AdFace.fill(true, unit("ADSENSE", "1111"), "ca-pub-1", null, null, true, List.of());
+        given(adSlotView.render("PC_RIGHT")).willReturn(new AdSlotRender("PC_RIGHT",
+                AdFace.fill(true, unit("ADSENSE", "9697904962"), "ca-pub-1", null, 5, true, List.of(adsenseFallback)),
+                AdFace.none()));
+
+        mockMvc.perform(get("/terms"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-capped=\"1\"")))
+                .andExpect(content().string(containsString("&quot;capped&quot;:&quot;1&quot;")));
+    }
+
+    @Test
     @DisplayName("간격도 다음 단계도 없으면 그 속성은 아예 안 나간다")
     void fillWithoutGapEmitsNoFallbackAttributes() throws Exception {
         given(adSlotView.render("PC_RIGHT")).willReturn(new AdSlotRender("PC_RIGHT",

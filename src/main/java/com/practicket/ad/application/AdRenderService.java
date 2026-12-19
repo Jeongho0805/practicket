@@ -71,7 +71,7 @@ public class AdRenderService {
                 .toList();
 
         return new AdSlotSnapshot(slots, adNetworkExposureService.currentExposure(),
-                adNetworkExposureService.currentRefillGaps());
+                adNetworkExposureService.currentRefillGaps(), adNetworkExposureService.currentDailyCaps());
     }
 
     private AdSlotSnapshot.Slot toSlot(AdSlot slot, List<Banner> slotBanners, List<AdUnit> units,

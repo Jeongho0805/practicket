@@ -71,11 +71,11 @@
         </div>
 
         <div class="card" id="network-card">
-            <header><h2>네트워크 설정<small>노출 · 재요청 간격</small></h2></header>
+            <header><h2>네트워크 설정<small>노출 · 재요청 간격 · 하루 상한</small></h2></header>
             <div class="pad">
                 <form method="post" action="/admin-hoya/ad/units/limits" id="limits-form">
                     <div class="exposure-head">
-                        <span>네트워크</span><span>재요청 간격</span><span>스테이지</span>
+                        <span>네트워크</span><span>재요청 간격</span><span>하루 상한</span><span>오늘 상한 초과</span><span>스테이지</span>
                     </div>
                     <div class="exposure-list">
                         <div class="exposure-row" th:each="row : ${exposureRows}">
@@ -83,14 +83,36 @@
                                 <b th:text="${row.label}">네트워크</b>
                                 <span class="note" th:text="${row.network}">NETWORK</span>
                             </div>
-                            <div class="v" th:classappend="${!row.hasGap()} ? 'dim'">
-                                <th:block th:if="${row.hasGap()}"><span th:text="${row.refillGapSeconds}">5</span><small>초</small></th:block>
-                                <th:block th:unless="${row.hasGap()}">없음</th:block>
+                            <div class="cell">
+                                <span class="lb">재요청 간격</span>
+                                <div class="v" th:classappend="${!row.hasGap()} ? 'dim'">
+                                    <th:block th:if="${row.hasGap()}"><span th:text="${row.refillGapSeconds}">5</span><small>초</small></th:block>
+                                    <th:block th:unless="${row.hasGap()}">없음</th:block>
+                                </div>
+                                <div class="e"><div class="unit" data-unit="초">
+                                    <input type="number" min="1" max="86400" th:name="'gap-' + ${row.network}"
+                                           th:value="${row.refillGapSeconds}" placeholder="없음">
+                                </div></div>
                             </div>
-                            <div class="e"><div class="unit" data-unit="초">
-                                <input type="number" min="1" max="86400" th:name="'gap-' + ${row.network}"
-                                       th:value="${row.refillGapSeconds}" placeholder="없음">
-                            </div></div>
+                            <div class="cell">
+                                <span class="lb">하루 상한</span>
+                                <div class="v" th:classappend="${!row.hasCap()} ? 'dim'">
+                                    <th:block th:if="${row.hasCap()}"><span th:text="${row.dailyCap}">5</span><small>회</small></th:block>
+                                    <th:block th:unless="${row.hasCap()}">없음</th:block>
+                                </div>
+                                <div class="e"><div class="unit" data-unit="회">
+                                    <input type="number" min="1" max="1000" th:name="'cap-' + ${row.network}"
+                                           th:value="${row.dailyCap}" placeholder="없음">
+                                </div></div>
+                            </div>
+                            <div class="cell">
+                                <span class="lb">오늘 상한 초과</span>
+                                <div class="hit" th:if="${row.todayCap != null}">
+                                    <b th:text="${row.todayCap.users} + '명'">0명</b>
+                                    <small th:text="'상한 넘어 거부 ' + ${row.todayCap.denied} + '회'">상한 넘어 거부 0회</small>
+                                </div>
+                                <div class="hit dim" th:if="${row.todayCap == null}">-</div>
+                            </div>
                             <button type="submit" class="sw" th:classappend="${row.enabled} ? 'on'"
                                     th:disabled="${!row.editable}"
                                     th:formaction="@{/admin-hoya/ad/units/exposure/{network}/toggle(network=${row.network})}"
@@ -105,7 +127,9 @@
                 </form>
                 <p class="hint">
                     재요청 간격: 같은 브라우저 탭에서 이 네트워크를 다시 부르기까지 비워 둘 시간입니다. 비우면 제한 없음.<br>
-                    간격에 걸린 자리를 무엇으로 채울지는 슬롯 화면의 채움 순서에서 정합니다.
+                    하루 상한: 한 사용자가 하루에 이 네트워크를 부를 수 있는 횟수입니다. 비우면 제한 없음. 자정에 다시 셉니다.<br>
+                    오늘 상한 초과: 오늘 상한을 넘겨 한 번이라도 거부된 사용자 수와, 거부한 횟수입니다.<br>
+                    간격이나 상한에 걸린 자리를 무엇으로 채울지는 슬롯 화면의 채움 순서에서 정합니다.
                 </p>
                 <p class="hint" th:if="${!#lists.isEmpty(exposureRows) and exposureRows[0].editable}">
                     스테이지 스위치는 실제 네트워크 광고를 확인할 때만 켭니다. 설정은 현재 환경에만 적용되며 판매된 배너에는 영향을 주지 않습니다.

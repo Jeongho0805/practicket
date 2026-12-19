@@ -6,7 +6,8 @@
   코드를 미리 넣어 두면 안 보이는 광고를 요청하는 셈이라 정책 위반이다.
 
   data-gap-seconds 가 있으면 브라우저가 같은 탭에서 그 시간 안에 다시 열린 자리를 data-fallbacks(채움 순서
-  2단계부터의 JSON 목록) 중 간격에 안 걸린 첫 단계로 채운다.
+  2단계부터의 JSON 목록) 중 간격에 안 걸린 첫 단계로 채운다. data-capped 가 있으면 채우기 전에 서버에
+  하루 상한을 묻고, 거부되면 같은 방식으로 다음 단계로 내려간다.
 
   그림은 <picture> 가 화면 폭을 보고 한 장만 내려받는다. 기기 한쪽만 그림이 있는 배너는
   반대 기기에서 1x1 투명 GIF 로 떨어지므로 그쪽 요청이 아예 안 나간다.
@@ -52,12 +53,14 @@
              th:attr="data-network=${s.pc.network}, data-unit=${s.pc.unitId},
                       data-account=${s.pc.account}, data-template=${s.pc.template}, data-size=${s.pc.size},
                       data-extra=${s.pc.extra}, data-gap-seconds=${s.pc.refillGapSeconds},
+                      data-capped=${s.pc.capped ? '1' : null},
                       data-fallbacks=${s.pc.fallbackJson}"></div>
 
         <div th:if="${s.mobile.fill and s.mobile.fillEnabled}" class="ad-fill ad-face ad-face-mobile"
              th:attr="data-network=${s.mobile.network}, data-unit=${s.mobile.unitId},
                       data-account=${s.mobile.account}, data-template=${s.mobile.template}, data-size=${s.mobile.size},
                       data-extra=${s.mobile.extra}, data-gap-seconds=${s.mobile.refillGapSeconds},
+                      data-capped=${s.mobile.capped ? '1' : null},
                       data-fallbacks=${s.mobile.fallbackJson}"></div>
     </th:block>
 </div>

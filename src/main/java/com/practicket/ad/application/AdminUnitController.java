@@ -68,15 +68,17 @@ public class AdminUnitController {
         return "redirect:/admin-hoya/ad/units";
     }
 
-    /** 모든 네트워크 간격을 한 폼으로 받는다. 이름은 gap-{네트워크} */
+    /** 모든 네트워크 제한을 한 폼으로 받는다. 이름은 gap-{네트워크}, cap-{네트워크} */
     @PostMapping("/limits")
     public String saveLimits(@RequestParam Map<String, String> params, RedirectAttributes redirectAttributes) {
-        Map<String, Integer> gaps = new LinkedHashMap<>();
+        Map<String, AdNetworkExposureService.Limits> limits = new LinkedHashMap<>();
         try {
             for (String network : networks()) {
-                gaps.put(network, parseSeconds(params.get("gap-" + network)));
+                limits.put(network, new AdNetworkExposureService.Limits(
+                        parseNumber(params.get("gap-" + network), "재요청 간격은 초 단위 숫자여야 합니다."),
+                        parseNumber(params.get("cap-" + network), "하루 상한은 횟수 숫자여야 합니다.")));
             }
-            adNetworkExposureService.updateRefillGaps(gaps);
+            adNetworkExposureService.updateLimits(limits);
             adSlotSnapshotStore.refresh();
         } catch (AdException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -84,7 +86,7 @@ public class AdminUnitController {
         return "redirect:/admin-hoya/ad/units";
     }
 
-    private Integer parseSeconds(String raw) {
+    private Integer parseNumber(String raw, String errorMessage) {
         String value = blankToNull(raw);
         if (value == null) {
             return null;
@@ -92,7 +94,7 @@ public class AdminUnitController {
         try {
             return Integer.valueOf(value);
         } catch (NumberFormatException e) {
-            throw new AdException("재요청 간격은 초 단위 숫자여야 합니다.");
+            throw new AdException(errorMessage);
         }
     }
 

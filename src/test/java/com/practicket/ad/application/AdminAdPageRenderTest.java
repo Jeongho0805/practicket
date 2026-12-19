@@ -119,9 +119,9 @@ class AdminAdPageRenderTest {
         given(adSlotRepository.findAll()).willReturn(List.of(slot()));
         given(adUnitRepository.findAllByOrderByNetworkAscNameAsc()).willReturn(List.of(unit()));
         given(adNetworkExposureService.rows()).willReturn(List.of(
-                new AdNetworkExposureService.ExposureRow("COUPANG", "쿠팡 파트너스", true, true, null),
-                new AdNetworkExposureService.ExposureRow("ADSENSE", "구글 애드센스", false, true, 5),
-                new AdNetworkExposureService.ExposureRow("ADFIT", "카카오 애드핏", false, true, null)));
+                new AdNetworkExposureService.ExposureRow("COUPANG", "쿠팡 파트너스", true, true, null, null, null),
+                new AdNetworkExposureService.ExposureRow("ADSENSE", "구글 애드센스", false, true, 5, 5, new com.practicket.ad.component.AdDailyCapCounter.CapStat(87, 312)),
+                new AdNetworkExposureService.ExposureRow("ADFIT", "카카오 애드핏", false, true, null, null, null)));
     }
 
     @Test
@@ -403,33 +403,38 @@ class AdminAdPageRenderTest {
     }
 
     @Test
-    @DisplayName("재요청 간격 저장은 모든 네트워크 값을 한 번에 받고 스냅샷을 다시 만든다")
+    @DisplayName("제한 값 저장은 모든 네트워크의 간격과 하루 상한을 한 번에 받고 스냅샷을 다시 만든다")
     void limitsSaveUpdatesAllNetworks() throws Exception {
         mockMvc.perform(post("/admin-hoya/ad/units/limits")
                         .param("gap-ADSENSE", "5")
+                        .param("cap-ADSENSE", "5")
                         .param("gap-COUPANG", "")
                         .param("gap-ADFIT", "")
                         .param("gap-MOBSENSE", "1"))
                 .andExpect(redirectedUrl("/admin-hoya/ad/units"));
 
-        java.util.Map<String, Integer> expected = new java.util.HashMap<>();
-        expected.put("COUPANG", null);
-        expected.put("ADSENSE", 5);
-        expected.put("ADFIT", null);
-        expected.put("MOBSENSE", 1);
-        verify(adNetworkExposureService).updateRefillGaps(expected);
+        java.util.Map<String, AdNetworkExposureService.Limits> expected = new java.util.HashMap<>();
+        expected.put("COUPANG", new AdNetworkExposureService.Limits(null, null));
+        expected.put("ADSENSE", new AdNetworkExposureService.Limits(5, 5));
+        expected.put("ADFIT", new AdNetworkExposureService.Limits(null, null));
+        expected.put("MOBSENSE", new AdNetworkExposureService.Limits(1, null));
+        verify(adNetworkExposureService).updateLimits(expected);
         verify(adSlotSnapshotStore).refresh();
     }
 
     @Test
-    @DisplayName("재요청 간격에 숫자가 아닌 값이 오면 저장하지 않고 오류를 띄운다")
+    @DisplayName("제한 값에 숫자가 아닌 값이 오면 저장하지 않고 오류를 띄운다")
     void limitsSaveRejectsNonNumber() throws Exception {
         mockMvc.perform(post("/admin-hoya/ad/units/limits")
                         .param("gap-ADSENSE", "다섯"))
                 .andExpect(redirectedUrl("/admin-hoya/ad/units"))
                 .andExpect(flash().attributeExists("error"));
+        mockMvc.perform(post("/admin-hoya/ad/units/limits")
+                        .param("cap-ADSENSE", "다섯"))
+                .andExpect(redirectedUrl("/admin-hoya/ad/units"))
+                .andExpect(flash().attributeExists("error"));
 
-        verify(adNetworkExposureService, never()).updateRefillGaps(any());
+        verify(adNetworkExposureService, never()).updateLimits(any());
     }
 
     @Test
