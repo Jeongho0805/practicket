@@ -82,7 +82,7 @@ public class AdSlotView {
         return AdFace.fill(snapshot.isExposed(unit.network()), unit,
                 adNetworkSettings.accountOf(unit.network()),
                 adNetworkSettings.templateOf(unit.network()),
-                snapshot.refillGapOf(unit.network()), fallbacks);
+                snapshot.refillGapOf(unit.network()), snapshot.isCapped(unit.network()), fallbacks);
     }
 
     private AdSlotSnapshot.Banner pick(List<AdSlotSnapshot.Banner> candidates) {

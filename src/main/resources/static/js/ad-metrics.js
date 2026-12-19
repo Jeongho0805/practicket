@@ -17,7 +17,7 @@ function report(bannerId) {
     if (REPORTED.has(bannerId)) return;
     REPORTED.add(bannerId);
 
-    const url = `/metrics/v/${bannerId}`;
+    const url = `/metrics/view/${bannerId}`;
     if (navigator.sendBeacon) {
         navigator.sendBeacon(url);
         return;

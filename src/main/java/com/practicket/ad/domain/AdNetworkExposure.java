@@ -24,15 +24,18 @@ public class AdNetworkExposure {
 
     private Integer refillGapSeconds;
 
+    private Integer dailyCap;
+
     public AdNetworkExposure(String network, boolean stageEnabled) {
-        this(network, stageEnabled, null);
+        this(network, stageEnabled, null, null);
     }
 
     public void toggle() {
         stageEnabled = !stageEnabled;
     }
 
-    public void updateRefillGap(Integer refillGapSeconds) {
+    public void updateLimits(Integer refillGapSeconds, Integer dailyCap) {
         this.refillGapSeconds = refillGapSeconds;
+        this.dailyCap = dailyCap;
     }
 }

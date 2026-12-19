@@ -11,6 +11,9 @@
  * 재요청 간격(data-gap-seconds, 초)이 있는 네트워크는 같은 탭에서 그 시간 안에 다시 부르지 않는다.
  * 연습 루프가 인트로를 몇 초마다 다시 열어 애드센스 요청이 수십 번 나가던 것이 무효 트래픽으로
  * 잡혔기 때문이다. 간격 안이면 같은 자리를 data-fb-* 네트워크로 대신 채운다.
+ *
+ * 하루 상한(data-capped)이 걸린 네트워크는 간격을 통과한 뒤 서버에 한 번 더 묻는다. 탭을 여러 개 열면
+ * 간격이 탭마다 따로 돌아서다. 거부되면 간격에 걸린 것과 똑같이 다음 단계로 내려간다.
  */
 const COUPANG_SCRIPT = 'https://ads-partners.coupang.com/g.js';
 const ADSENSE_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
@@ -157,7 +160,40 @@ function markRequested(network) {
     }
 }
 
-const STEP_KEYS = ['network', 'unit', 'account', 'template', 'size', 'extra', 'gapSeconds'];
+const CAP_TIMEOUT_MS = 1500;
+const capDecisions = new Map();
+
+/**
+ * 같은 페이지 로드 안에서는 네트워크마다 한 번만 묻는다(자리가 둘이어도 하루 횟수는 1 오른다).
+ * 토큰이 없거나 응답이 늦거나 실패하면 허용한다. 판정을 못 해서 광고를 비우지는 않는다.
+ */
+function capAllows(network) {
+    if (capDecisions.has(network)) return capDecisions.get(network);
+    let token = null;
+    try {
+        token = localStorage.getItem('token');
+    } catch (e) {
+        // 저장소를 못 쓰면 토큰도 없는 것으로 본다.
+    }
+    let decision = Promise.resolve(true);
+    if (token) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), CAP_TIMEOUT_MS);
+        decision = fetch(`/metrics/quota/${encodeURIComponent(network)}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+        })
+            .then((res) => (res.ok ? res.json() : { allowed: true }))
+            .then((body) => body.allowed !== false)
+            .catch(() => true)
+            .finally(() => clearTimeout(timer));
+    }
+    capDecisions.set(network, decision);
+    return decision;
+}
+
+const STEP_KEYS = ['network', 'unit', 'account', 'template', 'size', 'extra', 'gapSeconds', 'capped'];
 
 function fallbackSteps(el) {
     try {
@@ -181,27 +217,33 @@ function useStep(el, step) {
     });
 }
 
-/** 채움 순서를 위에서부터 보며 재요청 간격에 안 걸린 첫 단계를 고른다. 다 걸리면 false */
-function chooseStep(el) {
-    const first = { network: el.dataset.network, gapSeconds: el.dataset.gapSeconds };
+/** 채움 순서를 위에서부터 보며 재요청 간격과 하루 상한에 안 걸린 첫 단계를 고른다. 다 걸리면 false */
+async function chooseStep(el) {
+    const first = { network: el.dataset.network, gapSeconds: el.dataset.gapSeconds, capped: el.dataset.capped };
     const steps = [first, ...fallbackSteps(el)];
-    const chosen = steps.find((step) => {
+    for (const step of steps) {
         const seconds = Number(step.gapSeconds || 0);
-        return seconds <= 0 || gapAllows(step.network, seconds);
-    });
-    if (!chosen) return false;
-    if (chosen !== first) useStep(el, chosen);
-    return true;
+        if (seconds > 0 && !gapAllows(step.network, seconds)) continue;
+        if (step.capped && !(await capAllows(step.network))) continue;
+        if (step !== first) useStep(el, step);
+        return true;
+    }
+    return false;
 }
 
-function fill(el) {
-    if (el.dataset.filled) return;
+async function fill(el) {
+    if (el.dataset.filled || el.dataset.choosing) return;
     if (!el.dataset.unit) return;
 
-    if (!chooseStep(el)) {
+    el.dataset.choosing = '1';
+    const chosen = await chooseStep(el);
+    delete el.dataset.choosing;
+    if (!chosen) {
         el.dataset.filled = '1';
         return;
     }
+    // 서버 답을 기다리는 사이 탭이 바뀌어 숨었을 수 있다. 다시 드러날 때 fillVisibleAdSlots 가 채운다.
+    if (!isVisible(el)) return;
     const countAfterFill = Number(el.dataset.gapSeconds || 0) > 0 ? el.dataset.network : null;
 
     const fixedSize = FIXED_SIZE_NETWORKS.includes(el.dataset.network);

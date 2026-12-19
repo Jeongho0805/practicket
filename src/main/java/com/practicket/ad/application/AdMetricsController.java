@@ -29,7 +29,7 @@ public class AdMetricsController {
     private final AdImpressionCounter adImpressionCounter;
     private final AdTrafficFilter adTrafficFilter;
 
-    @PostMapping("/metrics/v/{bannerId}")
+    @PostMapping("/metrics/view/{bannerId}")
     public ResponseEntity<Void> view(@PathVariable Long bannerId, HttpServletRequest request) {
         if (adTrafficFilter.isExcluded(request)) {
             return ResponseEntity.noContent().build();

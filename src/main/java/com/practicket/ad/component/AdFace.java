@@ -20,9 +20,9 @@ public class AdFace {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final AdFace NONE = new AdFace(false, false, false, false,
-            null, null, null, null, null, null, null, null, null, null, List.of());
+            null, null, null, null, null, null, null, null, null, null, false, List.of());
     private static final AdFace EMPTY = new AdFace(false, false, false, true,
-            null, null, null, null, null, null, null, null, null, null, List.of());
+            null, null, null, null, null, null, null, null, null, null, false, List.of());
 
     private final boolean banner;
     private final boolean fill;
@@ -46,6 +46,8 @@ public class AdFace {
 
     /** 같은 탭에서 이 네트워크를 다시 부르기까지 비울 초. null 이면 제한 없음 */
     private final Integer refillGapSeconds;
+    /** 하루 상한이 걸린 네트워크. 브라우저가 채우기 전에 서버에 허용 여부를 묻는다 */
+    private final boolean capped;
     /** 채움 순서 2단계부터. 앞 단계가 간격에 걸리면 브라우저가 차례로 내려가며 고른다 */
     private final List<AdFace> fallbacks;
 
@@ -60,7 +62,7 @@ public class AdFace {
 
     public static AdFace banner(Long bannerId, String advertiserName, String imagePath) {
         return new AdFace(true, false, false, false, bannerId, advertiserName, imagePath,
-                null, null, null, null, null, null, null, List.of());
+                null, null, null, null, null, null, null, false, List.of());
     }
 
     public static AdFace fill(boolean enabled, AdSlotSnapshot.Unit unit,
@@ -70,9 +72,14 @@ public class AdFace {
 
     public static AdFace fill(boolean enabled, AdSlotSnapshot.Unit unit, String account, String template,
                               Integer refillGapSeconds, List<AdFace> fallbacks) {
+        return fill(enabled, unit, account, template, refillGapSeconds, false, fallbacks);
+    }
+
+    public static AdFace fill(boolean enabled, AdSlotSnapshot.Unit unit, String account, String template,
+                              Integer refillGapSeconds, boolean capped, List<AdFace> fallbacks) {
         return new AdFace(false, true, enabled, false, null, null, null,
                 unit.network(), unit.unitId(), account, template, sizeOf(unit), unit.extra(),
-                refillGapSeconds, fallbacks.stream().filter(AdFace::isFillEnabled).toList());
+                refillGapSeconds, capped, fallbacks.stream().filter(AdFace::isFillEnabled).toList());
     }
 
     public boolean hasFallbacks() {
@@ -93,6 +100,9 @@ public class AdFace {
             step.put("size", face.size);
             step.put("extra", face.extra);
             step.put("gapSeconds", face.refillGapSeconds);
+            if (face.capped) {
+                step.put("capped", "1");
+            }
             return step;
         }).toList();
         try {
