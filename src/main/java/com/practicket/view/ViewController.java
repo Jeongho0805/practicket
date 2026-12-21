@@ -17,6 +17,7 @@ import com.practicket.notice.domain.Notice;
 import com.practicket.notice.domain.NoticeType;
 import com.practicket.notice.dto.NoticeBlock;
 import com.practicket.ticket.application.TicketQueueService;
+import com.practicket.common.exception.GlobalException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -235,7 +236,12 @@ public class ViewController {
         if (postId == null) {
             return "redirect:/community";
         }
-        PostResponse post = postService.get(postId, null);
+        PostResponse post;
+        try {
+            post = postService.get(postId, null);
+        } catch (GlobalException e) {
+            return "redirect:/community";
+        }
         model.addAttribute("post", post);
         // 블라인드 처리는 PostResponse 안에서 이미 끝났다(작성자 본인에게만 원문).
         // 여기서 한 번 더 가리면 가리는 규칙이 두 곳으로 갈라져 한쪽만 고쳐지는 날이 온다.
